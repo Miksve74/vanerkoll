@@ -18,17 +18,35 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - id: month
-        run: echo "key=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - id: day
+        run: echo "key=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: .cache/archive.json
-          key: smhi-20059-archive-v1-${{ steps.month.outputs.key }}
+          key: smhi-20059-archive-v2-${{ steps.day.outputs.key }}
       - name: Fetch and validate observations
         run: |
           python3 update_data.py
-          cp index.html manifest.json icon.svg site/
+          cp index.html manifest.json icon.svg push.js firebase-messaging-sw.js site/
           if [ -f IMG_1956.jpeg ]; then cp IMG_1956.jpeg site/; fi
+      - name: Build and verify push configuration
+        env:
+          FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+          FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
+          PUSH_BACKEND_READY: ${{ vars.PUSH_BACKEND_READY }}
+        run: |
+          python3 configure_push.py
+          node --check push.js
+          node --check firebase-messaging-sw.js
+          node --test alarm-logic.test.mjs
+      - name: Check water alarms
+        if: vars.PUSH_BACKEND_READY == 'true'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts --no-package-lock firebase-admin@13.5.0
+          node send-alarms.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

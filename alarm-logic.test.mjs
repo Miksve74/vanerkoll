@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {zone,plan,formatLevel} from './alarm-logic.mjs';
+let sub={low:4420,high:4460,revision:'a',testId:''};
+assert.equal(zone(4420,4420,4460),'normal');
+assert.equal(zone(4461,4420,4460),'high');
+assert.equal(zone(4419,4420,null),'low');
+assert.equal(zone(4419,null,4460),'normal');
+let p=plan(4419,'2026-12-01',sub,null);assert.equal(p.kind,'low');
+p=plan(4418,'2026-12-02',sub,p.next);assert.equal(p.kind,null);
+p=plan(4430,'2026-12-03',sub,p.next);assert.equal(p.kind,'normal');
+p=plan(4461,'2026-12-04',sub,p.next);assert.equal(p.kind,'high');
+assert.equal(plan(4461,'2026-12-04',sub,p.next).kind,null);
+assert.equal(plan(4461,'2026-12-04',{...sub,testId:'t'},p.next).kind,'test');
+assert.equal(plan(4461,'2026-12-04',{...sub,revision:'b'},p.next).kind,'high');
+assert.equal(formatLevel(4428,30),'44,58 m RH2000');
+assert.equal(formatLevel(4428,0),'44,28 m RH00');
+assert.equal(formatLevel(4428,-4380),'48 cm över sjökort');
+console.log('Alarm logic: tests passed');
