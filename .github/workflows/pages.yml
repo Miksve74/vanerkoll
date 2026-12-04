@@ -48,7 +48,7 @@ jobs:
           npm install --no-audit --no-fund --ignore-scripts --no-package-lock firebase-admin@13.5.0
           node send-alarms.mjs
       - name: Send one-time greeting
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[greeting-20261203]') && vars.PUSH_BACKEND_READY == 'true'
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[greeting-20261204]') && vars.PUSH_BACKEND_READY == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node send-greeting.mjs
